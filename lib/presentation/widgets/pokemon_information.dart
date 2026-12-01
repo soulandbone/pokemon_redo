@@ -43,7 +43,9 @@ class PokemonInformation extends ConsumerWidget {
     final speciesInfo = ref.watch(
       pokemonSpeciesProvider(basicPokemon.id.toString()),
     );
-    final damagesInfo = ref.watch(pokemonDamagesProvider(pokemonDetails.types));
+    final damagesInfo = ref.watch(
+      pokemonDamagesProvider(pokemonDetails.types.join(',')),
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(capitalizer(basicPokemon.name))),

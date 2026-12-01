@@ -4,8 +4,6 @@ import 'package:pokemon_redo/data/repositories/pokemon_repository_impl.dart';
 import 'package:pokemon_redo/domain/pokemon_repository.dart';
 
 final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
-  // needs to change to get both ApiClientInstances
-
   final basicPokemonApiClientInstance = ref.read(basicPokemonApiClientProvider);
   final pokemonDetailsApiClientInstance = ref.read(
     pokemonDetailsApiClientProvider,
