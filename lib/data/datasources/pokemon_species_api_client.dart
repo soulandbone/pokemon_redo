@@ -15,8 +15,8 @@ class PokemonSpeciesApiClientImpl implements PokemonSpeciesApiClient {
 
   @override
   Future<String> fetchPokemonSpeciesInfo(String id) async {
+    //final uri = Uri.parse('https://pokeapi.co/api/v2/pokemon-species/$id');
     final uri = Uri.parse('https://pokeapi.co/api/v2/pokemon-species/$id');
-
     return appHttpClient.get(uri);
   }
 }

@@ -1,6 +1,6 @@
-import 'dart:async';
 import 'dart:convert';
 
+import 'package:pokemon_redo/core/exceptions.dart';
 import 'package:pokemon_redo/data/datasources/basic_pokemon_api_client.dart';
 import 'package:pokemon_redo/data/datasources/pokemon_damages_api_client.dart';
 import 'package:pokemon_redo/data/datasources/pokemon_details_api_client.dart';
@@ -26,78 +26,72 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
   @override
   Future<List<BasicPokemon>> getBasicPokemons(int offset, int limit) async {
-    List results = [];
-    try {
-      final data = await basicPokemonApiClient.fetchBasicPokemonData(
-        offset: offset,
-        limit: limit,
-      );
+    final data = await basicPokemonApiClient.fetchBasicPokemonData(
+      offset: offset,
+      limit: limit,
+    );
 
+    try {
       final decodedJson = jsonDecode(data) as Map<String, dynamic>;
 
-      results = decodedJson['results'] as List<dynamic>;
+      final results = decodedJson['results'] as List<dynamic>;
+      return results.map((e) {
+        final element = e as Map<String, dynamic>;
+        return BasicPokemon.fromJson(element);
+      }).toList();
     } catch (e) {
-      print(e.toString());
+      throw ParseException(
+        "there was a problem with the parsing of the basic Pokemons data $e",
+      );
     }
-
-    return results.map((e) {
-      final element = e as Map<String, dynamic>;
-      return BasicPokemon.fromJson(element);
-    }).toList();
   }
 
   @override
   Future<PokemonDetails> getPokemonDetails(String url) async {
-    Map<String, dynamic> decodedJson = {};
-
+    final data = await pokemonDetailsApiClient.fetchPokemonDetails(url);
     try {
-      final data = await pokemonDetailsApiClient.fetchPokemonDetails(url);
-
-      decodedJson = jsonDecode(data);
+      final decodedJson = jsonDecode(data) as Map<String, dynamic>;
+      return PokemonDetails.fromJson(decodedJson);
     } catch (e) {
-      print(e.toString());
+      throw ParseException(
+        "there was a problem with the parsing of the Details data $e",
+      );
     }
-
-    return PokemonDetails.fromJson(decodedJson);
   }
 
   @override
   Future<PokemonSpecies> getPokemonSpeciesInfo(String id) async {
-    Map<String, dynamic> decodedJson = {};
+    final data = await pokemonSpeciesApiClient.fetchPokemonSpeciesInfo(id);
 
     try {
-      final data = await pokemonSpeciesApiClient.fetchPokemonSpeciesInfo(id);
-
-      decodedJson = jsonDecode(data);
+      final decodedJson = jsonDecode(data) as Map<String, dynamic>;
+      return PokemonSpecies.fromJson(decodedJson);
     } catch (e) {
-      print(e.toString());
+      throw ParseException(
+        "there was a problem with the parsing of the Species Data $e",
+      );
     }
-
-    return PokemonSpecies.fromJson(decodedJson);
   }
 
   @override
   Future<List<PokemonDamages>> getPokemonDamagesInfo(List<String> types) async {
-    List<Map<String, dynamic>> decodedJsonList = [];
-    List<PokemonDamages> results = [];
+    final List<String> listOfData = [];
+
+    for (final type in types) {
+      final data = await pokemonDamagesApiClient.fetchPokemonDamagesInfo(type);
+
+      listOfData.add(data);
+    }
 
     try {
-      for (var type in types) {
-        final data = await pokemonDamagesApiClient.fetchPokemonDamagesInfo(
-          type,
-        );
-
-        decodedJsonList.add(jsonDecode(data));
-      }
+      return listOfData.map((e) {
+        final element = jsonDecode(e) as Map<String, dynamic>;
+        return PokemonDamages.fromJson(element);
+      }).toList();
     } catch (e) {
-      print(e.toString());
+      throw ParseException(
+        "there was a problem with the parsing of the damages info data $e",
+      );
     }
-
-    for (var type in decodedJsonList) {
-      //almost certain that it has to be outside of the try
-      results.add(PokemonDamages.fromJson(type));
-    }
-
-    return results;
   }
 }
