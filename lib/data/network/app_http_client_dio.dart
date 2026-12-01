@@ -5,8 +5,7 @@ import 'package:pokemon_redo/core/exceptions.dart';
 import 'package:pokemon_redo/data/network/app_http_client.dart';
 
 class AppHttpClientDio implements AppHttpClient {
-  AppHttpClientDio([Dio? dio])
-    : _dio = dio ?? Dio(BaseOptions(connectTimeout: Duration(seconds: 10)));
+  AppHttpClientDio({required Dio dio}) : _dio = dio;
 
   final Dio _dio;
 
@@ -20,18 +19,6 @@ class AppHttpClientDio implements AppHttpClient {
 
       final statusCode = response.statusCode;
 
-      if (statusCode == null) {
-        throw StateError('Response has no status code');
-      }
-
-      if (statusCode < 200 || statusCode >= 300) {
-        throw ApiException(
-          'HTTP: $statusCode',
-          body: response.data,
-          statusCode: statusCode,
-        );
-      }
-
       final data = response.data;
       if (data == null) {
         throw ApiException(
@@ -41,8 +28,18 @@ class AppHttpClientDio implements AppHttpClient {
       }
 
       return data;
-    } on TimeoutException {
-      throw CustomTimeoutException();
+    } on DioException catch (e) {
+      throw switch (e.type) {
+        DioExceptionType.badResponse => ApiException(
+          "Server responded with an error",
+          statusCode: e.response?.statusCode,
+          body: e.response?.data,
+        ),
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.sendTimeout => CustomTimeoutException(),
+        _ => NetworkException(e.message ?? 'Unexpected network error'),
+      };
     }
   }
 }
